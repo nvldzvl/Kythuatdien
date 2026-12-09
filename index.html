@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Learning Hub - Nguyễn Văn Long</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .checkbox-wrapper input:checked + div {
+            background-color: #2563eb;
+            border-color: #2563eb;
+        }
+        .checkbox-wrapper input:checked + div svg {
+            display: block;
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 z-20 hidden lg:hidden backdrop-blur-xs transition-opacity"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-72 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+        <!-- Brand Header -->
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-xs">
+                    L
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-base leading-tight">StudyHub</h1>
+                    <p class="text-xs text-slate-500">Không gian học tập cá nhân</p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="lg:hidden p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Course List Navigation -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-1">
+            <div class="px-2 pb-2 flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Danh sách khóa học</span>
+                <span id="courseCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">1</span>
+            </div>
+            <div id="courseNavList" class="space-y-1.5">
+                <!-- Rendered via JS -->
+            </div>
+
+            <button onclick="openAddCourseModal()" class="w-full mt-4 flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium text-blue-600 bg-blue-50/70 hover:bg-blue-100/80 border border-blue-200/60 rounded-xl transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Thêm khóa học mới
+            </button>
+        </div>
+
+        <!-- Data Backup / Restore Footer -->
+        <div class="p-4 border-t border-slate-100 bg-slate-50/60 space-y-2">
+            <div class="text-xs font-medium text-slate-500 mb-1.5 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                Tự động lưu trên trình duyệt
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="exportData()" class="flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg shadow-2xs transition-colors" title="Tải file JSON sao lưu">
+                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    Sao lưu
+                </button>
+                <label class="flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg shadow-2xs transition-colors cursor-pointer" title="Khôi phục từ file JSON">
+                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    Khôi phục
+                    <input type="file" id="importFileInput" accept=".json" onchange="importData(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        <!-- Top Header -->
+        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 -ml-2 text-slate-500 hover:bg-slate-100 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <h2 id="activeCourseTitle" class="text-xl font-bold text-slate-900">PVSyst Thực Chiến</h2>
+                        <span id="activeCourseTag" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70">Năng lượng mặt trời</span>
+                    </div>
+                    <p id="activeCourseDesc" class="text-sm text-slate-500 mt-0.5 line-clamp-1">Lộ trình thiết kế & mô phỏng hệ thống điện mặt trời áp mái dân dụng và công nghiệp (Sông Khoai, Quảng Ninh)</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button onclick="openAddStageModal()" class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl shadow-2xs transition-colors">
+                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                    Thêm giai đoạn
+                </button>
+                <button id="deleteCourseBtn" onclick="deleteActiveCourse()" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors" title="Xóa khóa học này">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Scrollable Workspace -->
+        <div class="flex-1 overflow-y-auto p-6 lg:p-8">
+            <div class="max-w-4xl mx-auto space-y-6 pb-12">
+
+                <!-- Progress Overview Card -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-3">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tiến độ hoàn thành khóa học</span>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="progressPercentText" class="text-2xl font-bold text-slate-900">0%</span>
+                                <span id="progressStatsText" class="text-sm text-slate-500">(0/0 đầu việc hoàn thành)</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="openAddStageModal()" class="sm:hidden flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 rounded-lg">
+                                + Giai đoạn
+                            </button>
+                            <button onclick="resetCourseProgress()" class="px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
+                                Đặt lại tiến độ
+                            </button>
+                        </div>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="progressBarFill" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Stages & Roadmap Container -->
+                <div id="stagesContainer" class="space-y-5">
+                    <!-- Rendered via JS -->
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Add New Course -->
+    <div id="addCourseModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Thêm khóa học mới</h3>
+                <button onclick="closeModal('addCourseModal')" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form onsubmit="handleAddCourse(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Tên khóa học *</label>
+                    <input type="text" id="newCourseTitle" required placeholder="VD: Lập trình PLC Siemens S7-1200" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Lĩnh vực / Nhãn</label>
+                    <input type="text" id="newCourseTag" placeholder="VD: Tự động hóa, Thiết kế tủ điện..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Mô tả mục tiêu</label>
+                    <textarea id="newCourseDesc" rows="2" placeholder="Mục tiêu cần đạt được sau khi hoàn thành khóa học này..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('addCourseModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs">Tạo khóa học</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Add Stage -->
+    <div id="addStageModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Thêm giai đoạn / Chương mới</h3>
+                <button onclick="closeModal('addStageModal')" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form onsubmit="handleAddStage(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Tên giai đoạn *</label>
+                    <input type="text" id="newStageTitle" required placeholder="VD: Giai đoạn 6: Xuất báo cáo & Phân tích kinh tế" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Đề bài thực hành (tùy chọn)</label>
+                    <textarea id="newStageExercise" rows="3" placeholder="Nhập yêu cầu bài tập thực hành cho giai đoạn này..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('addStageModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs">Thêm giai đoạn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        <span id="toastMessage">Đã lưu thay đổi</span>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'long_personal_study_hub_v1';
+
+        // Dữ liệu khởi tạo mặc định (Khóa học PVsyst Sông Khoai, Quảng Ninh)
+        const defaultData = {
+            activeCourseId: 'course-pvsyst',
+            courses: [
+                {
+                    id: 'course-pvsyst',
+                    title: 'PVSyst Thực Chiến (Sông Khoai)',
+                    tag: 'Năng lượng mặt trời',
+                    description: 'Lộ trình từ cơ bản đến thiết kế dự án điện mặt trời áp mái nhà dân và nhà xưởng công nghiệp tại Sông Khoai, Quảng Ninh.',
+                    stages: [
+                        {
+                            id: 'stage-1',
+                            title: 'Giai đoạn 1: Làm quen giao diện & Dữ liệu khí tượng (Meteo)',
+                            expanded: true,
+                            tasks: [
+                                { id: 't-101', text: 'Hiểu cấu trúc 3 bước cốt lõi của PVsyst: Project Design -> Orientation -> System', done: false },
+                                { id: 't-102', text: 'Tạo tọa độ địa lý (Geographical Site) tại khu vực Sông Khoai, Quảng Yên, Quảng Ninh (Vĩ độ ~20.95°N, Kinh độ ~106.82°E)', done: false },
+                                { id: 't-103', text: 'Nhập dữ liệu bức xạ & nhiệt độ từ nguồn Meteonorm / PVGIS / NASA-SSE và so sánh sai lệch bức xạ ngang toàn cầu (GHI)', done: false },
+                                { id: 't-104', text: 'Phân tích biểu đồ đường đi mặt trời (Sun Paths) và nhiệt độ môi trường min/max theo đặc thù khí hậu miền Bắc (mùa đông lạnh, mùa hè nắng gắt)', done: false }
+                            ],
+                            exercise: 'Tạo tệp Site "Song_Khoai_Quang_Ninh" trên PVsyst, xuất dữ liệu khí tượng từ PVGIS và ghi lại tổng bức xạ ngang (GHI) cả năm (kWh/m²) cùng nhiệt độ thấp nhất mùa đông để tính điện áp hở mạch Voc.',
+                            notes: ''
+                        },
+                        {
+                            id: 'stage-2',
+                            title: 'Giai đoạn 2: Tối ưu góc nghiêng, hướng đặt & Lựa chọn thiết bị',
+                            expanded: false,
+                            tasks: [
+                                { id: 't-201', text: 'Chạy công cụ Orientation để tìm góc nghiêng (Tilt) tối ưu cho khu vực Quảng Ninh (thường 15°–20° hoặc theo độ dốc mái tôn 5°–10°)', done: false },
+                                { id: 't-202', text: 'Nắm vững cách đọc datasheet và chọn tấm pin PV (công suất 550Wp–580Wp, công nghệ Mono PERC / N-Type TOPCon)', done: false },
+                                { id: 't-203', text: 'Chọn Inverter hòa lưới phù hợp và kiểm tra hệ số tỉ lệ DC/AC (Pnom ratio thường từ 1.1 đến 1.25)', done: false },
+                                { id: 't-204', text: 'Kiểm tra giới hạn điện áp chuỗi (String sizing): Voc ở nhiệt độ thấp nhất không vượt ngưỡng chịu đựng tối đa của Inverter', done: false }
+                            ],
+                            exercise: 'Thiết kế cấu hình sơ bộ cho hệ thống 10 kWp sử dụng tấm pin 550Wp và Inverter 10kW 3 pha. Xác định số lượng tấm pin trên 1 string hợp lệ.',
+                            notes: ''
+                        },
+                        {
+                            id: 'stage-3',
+                            title: 'Giai đoạn 3: Mô phỏng đổ bóng 3D (Near Shadings) & Thiết kế nhà dân',
+                            expanded: false,
+                            tasks: [
+                                { id: 't-301', text: 'Dựng mô hình 3D mái nhà dân, tum thang, bồn nước inox, lan can và nhà hàng xóm xung quanh trong công cụ Near Shadings', done: false },
+                                { id: 't-302', text: 'Chạy mô phỏng đường đi bóng đổ (Shading Animation) vào ngày Đông chí (21/12) và Hạ chí (21/06)', done: false },
+                                { id: 't-303', text: 'Hiểu sự khác biệt giữa tổn thất bóng đổ tuyến tính (Linear Shading) và tổn thất theo chuỗi điện (Module Strings / Partition)', done: false },
+                                { id: 't-304', text: 'Khai báo biểu đồ phụ tải tiêu thụ điện hộ gia đình (Self-consumption) để đánh giá tỷ lệ tự dùng và phát ngược lưới', done: false }
+                            ],
+                            exercise: 'Dựng mô hình 3D một mái bằng nhà dân có bồn nước cao 2m ở phía Nam. Đo mức suy giảm sản lượng (%) trước và sau khi dời vị trí tấm pin ra khỏi vùng bóng đổ.',
+                            notes: ''
+                        },
+                        {
+                            id: 'stage-4',
+                            title: 'Giai đoạn 4: Thiết kế hệ thống điện mặt trời nhà xưởng công nghiệp (KCN Sông Khoai)',
+                            expanded: false,
+                            tasks: [
+                                { id: 't-401', text: 'Thiết kế hệ thống công suất lớn (100 kWp – 1 MWp) lắp áp mái tôn nhà xưởng (mái 2 dốc Đông - Tây hoặc Bắc - Nam)', done: false },
+                                { id: 't-402', text: 'Cấu hình Inverter nhiều MPPT (Multi-MPPT) xử lý các mái có hướng và độ dốc khác nhau', done: false },
+                                { id: 't-403', text: 'Tính toán tổn thất sụt áp dây dẫn DC, AC (Ohmic Losses) và tổn thất biến áp trung thế (nếu đấu nối cấp điện áp 22kV)', done: false },
+                                { id: 't-404', text: 'Cấu hình bài toán bám tải chống phát ngược (Zero-Export / Grid Power Limitation) theo biểu đồ phụ tải ca làm việc của nhà xưởng', done: false }
+                            ],
+                            exercise: 'Mô phỏng hệ thống áp mái nhà xưởng 500 kWp tại KCN Sông Khoai theo chế độ tự dùng (Zero-Export), phụ tải xưởng hoạt động từ 7h30 đến 17h00 từ thứ 2 đến thứ 7.',
+                            notes: ''
+                        },
+                        {
+                            id: 'stage-5',
+                            title: 'Giai đoạn 5: Đọc biểu đồ tổn thất (Loss Diagram) & Xuất báo cáo kỹ thuật',
+                            expanded: false,
+                            tasks: [
+                                { id: 't-501', text: 'Phân tích chi tiết biểu đồ thác nước (Loss Diagram): tổn thất nhiệt độ, IAM, suy hao quang hóa (LID), mismatch, dây dẫn', done: false },
+                                { id: 't-502', text: 'Đánh giá chỉ số hiệu suất hệ thống PR (Performance Ratio - đạt chuẩn 78%–84% tại miền Bắc) và sản lượng riêng (Specific Yield - kWh/kWp/năm)', done: false },
+                                { id: 't-503', text: 'Chạy công cụ mô phỏng độ tin cậy P50 - P90 đánh giá rủi ro sản lượng qua các năm', done: false },
+                                { id: 't-504', text: 'Xuất báo cáo PDF hoàn chỉnh từ PVsyst phục vụ thuyết minh đồ án và hồ sơ chào thầu dự án', done: false }
+                            ],
+                            exercise: 'Xuất file báo cáo PDF hoàn chỉnh của dự án nhà xưởng 500 kWp, ghi chú rõ 3 thông số quan trọng nhất: Sản lượng năm đầu (MWh), Hệ số PR (%), và Tổn thất do nhiệt độ (%).',
+                            notes: ''
+                        }
+                    ]
+                }
+            ]
+        };
+
+        let appData = loadData();
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.courses) && parsed.courses.length > 0) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.error('Lỗi đọc dữ liệu:', e);
+            }
+            return JSON.parse(JSON.stringify(defaultData));
+        }
+
+        function saveData(showNotification = false) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                if (showNotification) showToast('Đã lưu thay đổi');
+            } catch (e) {
+                console.error('Lỗi lưu dữ liệu:', e);
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2200);
+        }
+
+        function getActiveCourse() {
+            let course = appData.courses.find(c => c.id === appData.activeCourseId);
+            if (!course && appData.courses.length > 0) {
+                course = appData.courses[0];
+                appData.activeCourseId = course.id;
+            }
+            return course;
+        }
+
+        function calculateCourseProgress(course) {
+            let total = 0;
+            let completed = 0;
+            course.stages.forEach(stage => {
+                total += stage.tasks.length;
+                completed += stage.tasks.filter(t => t.done).length;
+            });
+            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+            return { total, completed, percent };
+        }
+
+        function renderSidebar() {
+            const listEl = document.getElementById('courseNavList');
+            const badgeEl = document.getElementById('courseCountBadge');
+            badgeEl.textContent = appData.courses.length;
+
+            listEl.innerHTML = appData.courses.map(course => {
+                const isActive = course.id === appData.activeCourseId;
+                const { percent } = calculateCourseProgress(course);
+                return `
+                    <button onclick="selectCourse('${course.id}')" class="w-full text-left p-3 rounded-xl transition-all border ${
+                        isActive 
+                        ? 'bg-blue-50/80 border-blue-200 text-blue-900 shadow-2xs' 
+                        : 'bg-white border-transparent hover:bg-slate-50 text-slate-700'
+                    }">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="font-semibold text-sm truncate">${escapeHtml(course.title)}</span>
+                            <span class="text-xs font-semibold ${isActive ? 'text-blue-600' : 'text-slate-400'}">${percent}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full ${isActive ? 'bg-blue-600' : 'bg-slate-300'} rounded-full transition-all duration-300" style="width: ${percent}%"></div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderMainView() {
+            const course = getActiveCourse();
+            if (!course) return;
+
+            document.getElementById('activeCourseTitle').textContent = course.title;
+            const tagEl = document.getElementById('activeCourseTag');
+            if (course.tag) {
+                tagEl.textContent = course.tag;
+                tagEl.classList.remove('hidden');
+            } else {
+                tagEl.classList.add('hidden');
+            }
+            document.getElementById('activeCourseDesc').textContent = course.description || '';
+
+            // Hide delete button if only 1 course left
+            const deleteBtn = document.getElementById('deleteCourseBtn');
+            deleteBtn.style.display = appData.courses.length > 1 ? 'block' : 'none';
+
+            // Update Progress Bar
+            const { total, completed, percent } = calculateCourseProgress(course);
+            document.getElementById('progressPercentText').textContent = `${percent}%`;
+            document.getElementById('progressStatsText').textContent = `(${completed}/${total} đầu việc hoàn thành)`;
+            document.getElementById('progressBarFill').style.width = `${percent}%`;
+
+            // Render Stages
+            const container = document.getElementById('stagesContainer');
+            if (course.stages.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <p class="text-slate-500 text-sm mb-3">Khóa học này chưa có giai đoạn học tập nào.</p>
+                        <button onclick="openAddStageModal()" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl">
+                            + Tạo giai đoạn đầu tiên
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = course.stages.map((stage, sIdx) => {
+                const stageTotal = stage.tasks.length;
+                const stageDone = stage.tasks.filter(t => t.done).length;
+                const isAllDone = stageTotal > 0 && stageDone === stageTotal;
+
+                return `
+                <div class="bg-white rounded-2xl border ${isAllDone ? 'border-emerald-200' : 'border-slate-200/90'} shadow-2xs overflow-hidden transition-colors">
+                    <!-- Stage Header -->
+                    <div onclick="toggleStageExpand('${stage.id}')" class="p-5 flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/70 transition-colors select-none">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${
+                                isAllDone 
+                                ? 'bg-emerald-100 text-emerald-700' 
+                                : 'bg-slate-100 text-slate-700'
+                            }">
+                                ${isAllDone ? '✓' : sIdx + 1}
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-slate-900 text-base truncate">${escapeHtml(stage.title)}</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Hoàn thành ${stageDone}/${stageTotal} mục</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="hidden sm:inline-block text-xs font-medium px-2.5 py-1 rounded-lg ${
+                                isAllDone ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                            }">
+                                ${stageTotal === 0 ? '0%' : Math.round((stageDone / stageTotal) * 100) + '%'}
+                            </span>
+                            <svg class="w-5 h-5 text-slate-400 transform transition-transform ${stage.expanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Stage Body -->
+                    <div class="${stage.expanded ? 'block' : 'hidden'} border-t border-slate-100 p-5 space-y-5 bg-slate-50/30">
+                        
+                        <!-- Checklist Section -->
+                        <div>
+                            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Checklist kiến thức & thao tác</div>
+                            <div class="space-y-2.5">
+                                ${stage.tasks.map(task => `
+                                    <div class="group flex items-start justify-between gap-3 p-2.5 rounded-xl bg-white border border-slate-200/70 hover:border-blue-200 transition-colors">
+                                        <label class="checkbox-wrapper flex items-start gap-3 cursor-pointer flex-1 select-none">
+                                            <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask('${stage.id}', '${task.id}')" class="hidden">
+                                            <div class="w-5 h-5 mt-0.5 rounded-md border-2 border-slate-300 flex items-center justify-center shrink-0 transition-colors">
+                                                <svg class="w-3.5 h-3.5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                                            </div>
+                                            <span class="text-sm leading-relaxed ${task.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(task.text)}</span>
+                                        </label>
+                                        <button onclick="deleteTask('${stage.id}', '${task.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 transition-opacity" title="Xóa mục này">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                        </button>
+                                    </div>
+                                `).join('')}
+                            </div>
+
+                            <!-- Add Task Input -->
+                            <form onsubmit="addTask(event, '${stage.id}')" class="mt-3 flex gap-2">
+                                <input type="text" id="newTaskInput-${stage.id}" placeholder="+ Thêm đầu việc checklist mới..." class="flex-1 px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500">
+                                <button type="submit" class="px-3.5 py-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors">Thêm</button>
+                            </form>
+                        </div>
+
+                        <!-- Exercise & Practice Notes Section -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                            <!-- Exercise Prompt -->
+                            <div class="bg-amber-50/60 border border-amber-200/70 rounded-xl p-4">
+                                <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 mb-2">
+                                    <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                                    Bài tập thực hành
+                                </div>
+                                <p class="text-sm text-amber-950/90 leading-relaxed whitespace-pre-line">${escapeHtml(stage.exercise || 'Chưa có đề bài thực hành cho giai đoạn này.')}</p>
+                            </div>
+
+                            <!-- Personal Notes / Solution Log -->
+                            <div class="bg-white border border-slate-200/90 rounded-xl p-4 flex flex-col">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                        Ghi chú & Kết quả bài làm
+                                    </span>
+                                    <span class="text-[11px] text-slate-400">Tự động lưu</span>
+                                </div>
+                                <textarea onchange="updateStageNotes('${stage.id}', this.value)" rows="3" placeholder="Ghi lại thông số mô phỏng, kết quả PR%, hoặc lưu ý quan trọng..." class="w-full flex-1 text-sm text-slate-700 bg-slate-50/70 p-2.5 rounded-lg border border-slate-200/70 focus:outline-none focus:bg-white focus:border-blue-400 resize-y">${escapeHtml(stage.notes || '')}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- Stage Footer Actions -->
+                        <div class="flex justify-end pt-1">
+                            <button onclick="deleteStage('${stage.id}')" class="text-xs text-slate-400 hover:text-rose-600 transition-colors">
+                                Xóa giai đoạn này
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // Actions
+        function selectCourse(courseId) {
+            appData.activeCourseId = courseId;
+            saveData();
+            renderSidebar();
+            renderMainView();
+            if (window.innerWidth < 1024) {
+                toggleSidebar(false);
+            }
+        }
+
+        function toggleStageExpand(stageId) {
+            const course = getActiveCourse();
+            const stage = course.stages.find(s => s.id === stageId);
+            if (stage) {
+                stage.expanded = !stage.expanded;
+                saveData();
+                renderMainView();
+            }
+        }
+
+        function toggleTask(stageId, taskId) {
+            const course = getActiveCourse();
+            const stage = course.stages.find(s => s.id === stageId);
+            const task = stage.tasks.find(t => t.id === taskId);
+            if (task) {
+                task.done = !task.done;
+                saveData();
+                renderSidebar();
+                renderMainView();
+            }
+        }
+
+        function addTask(e, stageId) {
+            e.preventDefault();
+            const input = document.getElementById(`newTaskInput-${stageId}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const course = getActiveCourse();
+            const stage = course.stages.find(s => s.id === stageId);
+            stage.tasks.push({
+                id: 't-' + Date.now(),
+                text: text,
+                done: false
+            });
+            input.value = '';
+            saveData(true);
+            renderSidebar();
+            renderMainView();
+        }
+
+        function deleteTask(stageId, taskId) {
+            const course = getActiveCourse();
+            const stage = course.stages.find(s => s.id === stageId);
+            stage.tasks = stage.tasks.filter(t => t.id !== taskId);
+            saveData(true);
+            renderSidebar();
+            renderMainView();
+        }
+
+        function updateStageNotes(stageId, val) {
+            const course = getActiveCourse();
+            const stage = course.stages.find(s => s.id === stageId);
+            if (stage) {
+                stage.notes = val;
+                saveData(true);
+            }
+        }
+
+        function deleteStage(stageId) {
+            if (!confirm('Bạn có chắc muốn xóa giai đoạn này cùng toàn bộ checklist bên trong?')) return;
+            const course = getActiveCourse();
+            course.stages = course.stages.filter(s => s.id !== stageId);
+            saveData(true);
+            renderSidebar();
+            renderMainView();
+        }
+
+        function resetCourseProgress() {
+            if (!confirm('Đặt lại toàn bộ dấu tích hoàn thành của khóa học này về 0%?')) return;
+            const course = getActiveCourse();
+            course.stages.forEach(s => s.tasks.forEach(t => t.done = false));
+            saveData(true);
+            renderSidebar();
+            renderMainView();
+        }
+
+        function deleteActiveCourse() {
+            if (appData.courses.length <= 1) return;
+            const course = getActiveCourse();
+            if (!confirm(`Xóa khóa học "${course.title}"?`)) return;
+            appData.courses = appData.courses.filter(c => c.id !== course.id);
+            appData.activeCourseId = appData.courses[0].id;
+            saveData(true);
+            renderSidebar();
+            renderMainView();
+        }
+
+        // Modals
+        function openAddCourseModal() {
+            document.getElementById('newCourseTitle').value = '';
+            document.getElementById('newCourseTag').value = '';
+            document.getElementById('newCourseDesc').value = '';
+            const modal = document.getElementById('addCourseModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function handleAddCourse(e) {
+            e.preventDefault();
+            const title = document.getElementById('newCourseTitle').value.trim();
+            const tag = document.getElementById('newCourseTag').value.trim();
+            const desc = document.getElementById('newCourseDesc').value.trim();
+            if (!title) return;
+
+            const newId = 'course-' + Date.now();
+            appData.courses.push({
+                id: newId,
+                title: title,
+                tag: tag,
+                description: desc,
+                stages: [
+                    {
+                        id: 'stage-' + Date.now(),
+                        title: 'Giai đoạn 1: Tổng quan & Thiết lập môi trường',
+                        expanded: true,
+                        tasks: [
+                            { id: 't-' + (Date.now() + 1), text: 'Cài đặt phần mềm và tài liệu tham khảo cơ bản', done: false }
+                        ],
+                        exercise: 'Thực hành bài tập làm quen đầu tiên.',
+                        notes: ''
+                    }
+                ]
+            });
+            appData.activeCourseId = newId;
+            saveData(true);
+            closeModal('addCourseModal');
+            renderSidebar();
+            renderMainView();
+        }
+
+        function openAddStageModal() {
+            document.getElementById('newStageTitle').value = '';
+            document.getElementById('newStageExercise').value = '';
+            const modal = document.getElementById('addStageModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function handleAddStage(e) {
+            e.preventDefault();
+            const title = document.getElementById('newStageTitle').value.trim();
+            const exercise = document.getElementById('newStageExercise').value.trim();
+            if (!title) return;
+
+            const course = getActiveCourse();
+            course.stages.push({
+                id: 'stage-' + Date.now(),
+                title: title,
+                expanded: true,
+                tasks: [],
+                exercise: exercise,
+                notes: ''
+            });
+            saveData(true);
+            closeModal('addStageModal');
+            renderSidebar();
+            renderMainView();
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleSidebar(forceState) {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const isOpen = !sidebar.classList.contains('-translate-x-full');
+            const nextState = forceState !== undefined ? forceState : !isOpen;
+
+            if (nextState) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // Export & Import JSON Backup
+        function exportData() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `StudyHub_Backup_${dateStr}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã tải xuống tệp sao lưu');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && Array.isArray(imported.courses)) {
+                        appData = imported;
+                        saveData(true);
+                        renderSidebar();
+                        renderMainView();
+                        showToast('Khôi phục dữ liệu thành công');
+                    } else {
+                        alert('Tệp JSON không đúng định dạng của StudyHub.');
+                    }
+                } catch (err) {
+                    alert('Lỗi đọc tệp sao lưu: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Initialize
+        renderSidebar();
+        renderMainView();
+    </script>
+</body>
+</html>
